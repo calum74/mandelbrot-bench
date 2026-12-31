@@ -1,0 +1,21 @@
+[package]
+name = "fracst_shim"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+fracst-core = { path = "../../contrib/fracst/crates/fracst-core" }
+
+# The same as fracst, except for panic
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+[workspace]

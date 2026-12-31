@@ -25,3 +25,7 @@
 	path = contrib/imagina
 	url = https://github.com/5E-324/Imagina
 	shallow = true
+[submodule "contrib/fracst"]
+	path = contrib/fracst
+	url = https://github.com/alexcrisan1611/fracst
+	shallow = true

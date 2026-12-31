@@ -51,6 +51,8 @@ function(add_shim name)
     target_link_libraries(shim-${name} PRIVATE Threads::Threads)
 endfunction()
 
+include(shims/common/rust.cmake)
+
 # Sets CONTRIB_<name> to the path of each submodule that is checked out
 file(GLOB contribs ${CMAKE_SOURCE_DIR}/contrib/* ${CMAKE_SOURCE_DIR}/contrib/deps/*)
 foreach(dir ${contribs})

@@ -10,6 +10,14 @@ if [ -n "$missing" ]; then
     git submodule update --init --jobs 8 $missing
 fi
 
+# Some libraries need a recent version of Rust. This doesn't change the default
+# toolchain. They are skipped if rustup isn't installed.
+rust=1.95.0
+if command -v rustup >/dev/null && ! rustup which --toolchain $rust cargo >/dev/null 2>&1; then
+    rustup toolchain install $rust --profile minimal --no-self-update ||
+        echo "Failed to install Rust $rust, so some libraries will be skipped"
+fi
+
 # Imagina needs clang
 if [ ! -f build/CMakeCache.txt ] && [ -z "$CXX" ] && command -v clang++ >/dev/null; then
     export CC=clang CXX=clang++
@@ -18,6 +26,6 @@ if [ ! -f build/CMakeCache.txt ] && command -v ninja >/dev/null; then
     export CMAKE_GENERATOR=Ninja
 fi
 
-cmake -S . -B build "$@"
+cmake -S . -B build -DRUST_TOOLCHAIN=$rust "$@"
 cmake --build build --parallel
 echo "Built build/mandelbrot-bench"

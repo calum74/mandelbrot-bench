@@ -1,0 +1,10 @@
+if(NOT CONTRIB_fracst)
+    return()
+endif()
+add_rust_library(fracst_shim ${CMAKE_CURRENT_SOURCE_DIR})
+if(NOT TARGET fracst_shim)
+    return()
+endif()
+
+add_shim(fracst shim.cpp)
+target_link_libraries(shim-fracst PRIVATE fracst_shim)
