@@ -33,3 +33,7 @@
 	path = contrib/mandelbrot-explorer
 	url = https://github.com/cbotx/Mandelbrot-Explorer
 	shallow = true
+[submodule "contrib/rust-fractal"]
+	path = contrib/rust-fractal
+	url = https://github.com/rust-fractal/rust-fractal-core
+	shallow = true
