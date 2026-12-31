@@ -7,8 +7,7 @@ cd "$(dirname "$0")"
 missing=$(git submodule status | sed -n 's/^-[0-9a-f]* \([^ ]*\).*/\1/p')
 if [ -n "$missing" ]; then
     # shellcheck disable=SC2086
-    git submodule update --init --depth 1 --jobs 8 $missing ||
-        git submodule update --init --jobs 8 $missing
+    git submodule update --init --jobs 8 $missing
 fi
 
 # Imagina needs clang

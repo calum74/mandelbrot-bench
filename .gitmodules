@@ -1,21 +1,27 @@
 [submodule "contrib/mandelbrot"]
 	path = contrib/mandelbrot
 	url = https://github.com/calum74/mandelbrot
+	shallow = true
 [submodule "contrib/mandel-simd"]
 	path = contrib/mandel-simd
 	url = https://github.com/skeeto/mandel-simd
+	shallow = true
 [submodule "contrib/fraktaler-3"]
 	path = contrib/fraktaler-3
 	url = https://code.mathr.co.uk/fraktaler-3.git
 [submodule "contrib/deps/glm"]
 	path = contrib/deps/glm
 	url = https://github.com/g-truc/glm
+	shallow = true
 [submodule "contrib/deps/mpreal"]
 	path = contrib/deps/mpreal
 	url = https://github.com/advanpix/mpreal
+	shallow = true
 [submodule "contrib/deps/toml11"]
 	path = contrib/deps/toml11
 	url = https://github.com/ToruNiina/toml11
+	shallow = true
 [submodule "contrib/imagina"]
 	path = contrib/imagina
 	url = https://github.com/5E-324/Imagina
+	shallow = true
