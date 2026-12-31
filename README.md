@@ -88,7 +88,7 @@ Settings that were changed from the defaults:
 have the same number of iterations to within 1. The constant difference due to each library's escape radius is
 ignored.
 
-All libraries agree on at least 99.9% of pixels about being in the set. Fewer pixels have the same number of
+All libraries agree on at least 99.8% of pixels about being in the set. Fewer pixels have the same number of
 iterations in chaotic areas. A comparison with 600 pixels calculated in quadruple precision found these wrong by more
 than 1 iteration:
 
