@@ -29,3 +29,7 @@
 	path = contrib/fracst
 	url = https://github.com/alexcrisan1611/fracst
 	shallow = true
+[submodule "contrib/mandelbrot-explorer"]
+	path = contrib/mandelbrot-explorer
+	url = https://github.com/cbotx/Mandelbrot-Explorer
+	shallow = true
