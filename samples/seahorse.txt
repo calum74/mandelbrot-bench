@@ -1,0 +1,5 @@
+title = Seahorse
+re = -0.7494795
+im = -0.0694301
+radius = 4.675e-4
+depth = 3714
