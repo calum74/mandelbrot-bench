@@ -1,3 +1,4 @@
+#include "image.hpp"
 #include "options.hpp"
 #include "plugins.hpp"
 #include "runner.hpp"
@@ -7,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <sched.h>
 #include <unistd.h>
@@ -94,6 +96,15 @@ int run_all(const options &opts) {
   if (!samples_ok || !libs_ok)
     return 2;
 
+  // Compare the images with this one, even if it wasn't selected
+  const auto found = std::ranges::find(lib_names, "mandelbrot");
+  const auto *reference_lib =
+      found == lib_names.end() ? nullptr : libs[found - lib_names.begin()];
+  if (opts.check && !reference_lib) {
+    std::cerr << "--check needs the mandelbrot library\n";
+    return 2;
+  }
+
   std::erase_if(samples, [&](auto &s) { return !matches(s.name, opts.samples); });
   std::erase_if(libs, [&](auto *l) { return !matches(l->name, opts.libs); });
 
@@ -119,11 +130,15 @@ int run_all(const options &opts) {
   std::vector<std::string> header{"sample", "resolution", "depth", "radius"};
   for (auto *l : libs)
     header.push_back(l->name);
-  table times(header);
+  table times(header), checks(header);
   std::vector<double> overheads(libs.size());
   bool any_failed = false;
 
-  shared_image image(std::size_t(opts.width) * opts.height);
+  if (!opts.dump.empty())
+    std::filesystem::create_directories(opts.dump);
+
+  const std::size_t size = std::size_t(opts.width) * opts.height;
+  shared_image image(size), reference(opts.check ? size : 1);
   const bool progress = isatty(STDERR_FILENO);
 
   for (auto &s : samples) {
@@ -138,6 +153,13 @@ int run_all(const options &opts) {
                           threads};
     std::vector<std::string> row{s.name, resolution,
                                  std::to_string(view.max_iterations), s.radius};
+    auto check_row = row;
+    bool have_reference = false;
+    if (opts.check)
+      have_reference = run(*reference_lib, view, 1, opts.timeout,
+                           reference.pixels())
+                           .status == run_result::ok;
+
     for (std::size_t i = 0; i < libs.size(); ++i) {
       if (progress)
         std::cerr << "\r\033[K" << s.name << ": " << libs[i]->name
@@ -145,18 +167,36 @@ int run_all(const options &opts) {
       const auto r =
           run(*libs[i], view, opts.repeats, opts.timeout, image.pixels());
       row.push_back(describe(r));
+
+      std::string check = "-";
+      if (opts.check && have_reference && r.status == run_result::ok) {
+        const auto a = compare(image.pixels(), reference.pixels());
+        check = libs[i]->flags & BENCH_NO_ITERATIONS
+                    ? format("%.2f", 100 * a.in_set)
+                    : format("%.2f/%.2f", 100 * a.in_set, 100 * a.depth);
+      }
+      check_row.push_back(check);
+      if (!opts.dump.empty() && r.status == run_result::ok)
+        write_image(opts.dump + "/" + s.name + "-" + libs[i]->name + ".pgm",
+                    image.pixels(), opts.width, opts.height);
+
       if (r.status == run_result::ok)
         overheads[i] = std::max(overheads[i], r.overhead);
       any_failed |=
           r.status == run_result::failed || r.status == run_result::crashed;
     }
     times.add(row);
+    checks.add(check_row);
   }
   if (progress)
     std::cerr << "\r\033[K";
 
   if (opts.csv) {
     times.print_csv();
+    if (opts.check) {
+      std::cout << "\n";
+      checks.print_csv();
+    }
   } else {
     std::cout << "Milliseconds, using " << threads << " threads\n\n";
     times.print();
@@ -166,6 +206,12 @@ int run_all(const options &opts) {
                   << format("%.1f", overheads[i] * 1000)
                   << "ms of overhead was subtracted, and ~ means that this was "
                      "most of the time.\n";
+    if (opts.check) {
+      std::cout << "\nPercentage of pixels that agree with mandelbrot: whether "
+                   "they are in the set / and\nthat they escape after the same "
+                   "number of iterations\n\n";
+      checks.print();
+    }
   }
   return any_failed;
 }

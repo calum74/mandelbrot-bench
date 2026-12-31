@@ -22,6 +22,7 @@ add_compile_options(${arch_flags})
 find_package(Threads REQUIRED)
 
 add_executable(mandelbrot-bench
+    src/image.cpp
     src/main.cpp
     src/options.cpp
     src/plugins.cpp
