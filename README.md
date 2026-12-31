@@ -9,6 +9,9 @@ are called directly from C++.
 | `mandelbrot-pixel` | The same library, calculating each pixel separately using bilinear approximation |
 | `fraktaler-3` | [Fraktaler 3](https://fraktaler.mathr.co.uk) by Claude Heiland-Allen. Perturbation and bilinear approximation |
 | `imagina` | [Imagina](https://github.com/5E-324/Imagina) by Zhuoran. Perturbation and multi-level linear approximation, using AVX2 |
+| `fracst` | [fracst](https://github.com/alexcrisan1611/fracst) by Alex Crisan, in Rust. Perturbation and bilinear approximation, using AVX2 |
+| `mandelbrot-explorer` | [Mandelbrot-Explorer](https://github.com/cbotx/Mandelbrot-Explorer) by cbotx. Perturbation, series approximation and bilinear approximation, using AVX2 |
+| `rust-fractal` | [rust-fractal-core](https://github.com/rust-fractal/rust-fractal-core), in Rust. Perturbation and series approximation, but not bilinear approximation |
 | `mandel-simd` | [mandel-simd](https://github.com/skeeto/mandel-simd) by Christopher Wellons. Simple iteration using AVX, in single precision so only for shallow views |
 
 ## Usage
@@ -20,7 +23,11 @@ build/mandelbrot-bench --samples 'deep*,flower' --libs mandelbrot,imagina --size
 ```
 
 This needs Linux on x86-64, CMake, a C++23 compiler, GMP and MPFR (`libgmp-dev libmpfr-dev pkg-config`). Clang is
-used if it's available, because `imagina` needs it. Libraries that can't be built are skipped.
+used if it's available, because `imagina` needs it. `mandelbrot-explorer` needs GCC, for OpenMP. Libraries that
+can't be built are skipped.
+
+`fracst` and `rust-fractal` need [rustup](https://rustup.rs). `build.sh` installs the version of Rust that they need,
+without changing the default version. The first build downloads their dependencies and takes a few minutes.
 
 | Option | |
 | ------ | --- |
@@ -38,23 +45,23 @@ used if it's available, because `imagina` needs it. Libraries that can't be buil
 ## Results
 
 Milliseconds, using 8 threads of a virtual machine on an Intel Core i5-1240P, compiled using Clang 21. `-` means
-that the library can't render the view.
+that the library can't render the view, and `timeout` that it took more than 10 seconds (about 24 in this case).
 
 ```
-sample          resolution   depth      radius  mandelbrot  mandelbrot-pixel  fraktaler-3  imagina  mandel-simd
----------------------------------------------------------------------------------------------------------------
-full               800x600    1000        1.25        23.0              43.6          100     23.0          5.4
-seahorse           800x600    3714    4.675e-4        42.2               224          558     24.8          6.6
-voyage             800x600  150032    4.135e-6         269              1353         4028      461            -
-flare              800x600     572    1.402e-9        13.4               245          620     23.1            -
-just-julia         800x600    9904   2.189e-13        86.4              2828         4573      247            -
-cartwheel          800x600   25138   7.827e-23         238              3846         4364      395            -
-flower             800x600   19984   9.495e-55        33.6              1172         1698      112            -
-tick-tock          800x600   80000    8.3e-142         145              1916         1968      128            -
-deep-e244          800x600  153320  5.375e-244        95.1               233          440     42.5            -
-cornflowers        800x600   21464  1.277e-732        26.4               400         1880     59.0            -
-magnum-opus-ex     800x600  400000    9.5e-944         309              1299         4059      331            -
-cubic-julia        800x600   50767   9.517e-31         326              1608         2068        -            -
+sample          resolution   depth      radius  mandelbrot  mandelbrot-explorer  mandelbrot-pixel  fracst  fraktaler-3  imagina  mandel-simd  rust-fractal
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+full               800x600    1000        1.25        22.5                  6.2              43.4    15.6          108     23.5          5.2           162
+seahorse           800x600    3714    4.675e-4        37.9                 20.4               217    57.8          565     25.0          6.5           114
+voyage             800x600  150032    4.135e-6         267                  128              1355     319         4201      459            -          2299
+flare              800x600     572    1.402e-9        12.6                  149               219    56.5          622     22.9            -          83.6
+just-julia         800x600    9904   2.189e-13        79.7                  454              2829     565         4480      256            -           190
+cartwheel          800x600   25138   7.827e-23         229                 1405              3810    1046         4242      416            -           427
+flower             800x600   19984   9.495e-55        28.9                  279              1150     310         1684      109            -          95.2
+tick-tock          800x600   80000    8.3e-142         132                 1398              1908     653         1963      128            -           481
+deep-e244          800x600  153320  5.375e-244        92.6                 1127               233    81.8          450     41.2            -          6998
+cornflowers        800x600   21464  1.277e-732        23.7                  576               398     185         1852     58.6            -           109
+magnum-opus-ex     800x600  400000    9.5e-944         313              timeout              1315    2080         3808      329            -          7042
+cubic-julia        800x600   50767   9.517e-31         326                    -              1619       -         2042        -            -             -
 ```
 
 Repeated runs differ by up to about 15%.
@@ -70,7 +77,7 @@ Each library runs in its own process, one at a time.
 Some differences between the libraries can't be avoided:
 
 - `mandelbrot`, `fraktaler-3` and `imagina` also calculate derivatives, which are needed for slopes or distance
-  estimates. `mandelbrot-pixel` and `mandel-simd` don't.
+  estimates. The others don't.
 - Fraktaler 3 supports many other formulas, so it isn't specialised for the Mandelbrot set.
 
 Settings that were changed from the defaults:
@@ -81,6 +88,10 @@ Settings that were changed from the defaults:
   images can be compared.
 - `imagina` has its "high quality" option turned off, because this replaces some pixels with an average of random
   points nearby. It calculates iterations and not distance estimates.
+- `mandelbrot-explorer` has its "periodic reference" turned off. By default, below 1e-280 it moves the reference to a
+  minibrot, and stops using bilinear approximation if this is smaller than a pixel. That gives the same image but is
+  over 10 times slower in `cornflowers` and `magnum-opus-ex`.
+- `rust-fractal` uses the settings in its `default.toml`, except that it doesn't adjust the number of iterations.
 
 ### Accuracy
 
@@ -92,14 +103,16 @@ All libraries agree on at least 99.9% of pixels about being in the set. Fewer pi
 iterations in chaotic areas. A comparison with 600 pixels calculated in quadruple precision found these wrong by more
 than 1 iteration:
 
-| Sample | `mandelbrot` | `mandelbrot-pixel` | `imagina` | `fraktaler-3` |
-| ------ | --- | --- | --- | --- |
-| flare | 0 | 0 | 0 | 0 |
-| seahorse | 0 | 0 | 0 | 12 |
-| just-julia | 1 | 4 | 24 | 41 |
-| cartwheel | 2 | 2 | 24 | 50 |
+| Sample | `mandelbrot` | `mandelbrot-pixel` | `fracst` | `mandelbrot-explorer` | `imagina` | `fraktaler-3` | `rust-fractal` |
+| ------ | --- | --- | --- | --- | --- | --- | --- |
+| flare | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| seahorse | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
+| just-julia | 1 | 4 | 3 | 5 | 24 | 41 | 144 |
+| cartwheel | 2 | 2 | 3 | 2 | 24 | 50 | 149 |
 
-The tolerance of the approximation in Fraktaler 3 is fixed in its source code.
+The tolerance of the approximation in Fraktaler 3 is fixed in its source code. The errors in `rust-fractal` come from
+its series approximation: without this, only 2 pixels are wrong in each of the last two samples, but `cartwheel` takes
+7 times longer.
 
 ## Adding a sample
 
@@ -133,7 +146,17 @@ meaningful. None of the current libraries need this.
 
 To test the driver: `ctest --test-dir build`
 
+## Libraries that aren't included
+
+- These need a GPU: FractalShark, mandelbloom, GAPFixFractal, corgi, fract, BROT, and viewers using WebGL or WebGPU.
+- These can't render the samples: Divetoxx/Mandelbrot has a fixed size, depth and precision, antorsae/mandelbrot is
+  limited to double-double precision, and momolog/fractal is a viewer for macOS.
+- DeepDrill, Meter Mandelbrot and MandelbrotPerturbation use series approximation, like `rust-fractal`.
+  ImaginaFractal/Algorithms contains examples for an unfinished framework.
+- These are hard to compare fairly: Fractalshades is compiled while it runs, Fractal Zoomer is a Java application, and
+  Kalles Fraktaler is for Windows and has been replaced by Fraktaler 3.
+
 ## Licences
 
-The submodules have their own licences. In particular Fraktaler 3 and Imagina use the AGPL, so take care when
-distributing the compiled plugins.
+The submodules have their own licences. In particular Fraktaler 3 and Imagina use the AGPL, and rust-fractal uses the
+GPL, so take care when distributing the compiled plugins.
