@@ -72,3 +72,6 @@ foreach(shim ${shims})
         message(STATUS "Library ${name}: SKIPPED (missing submodule or requirement)")
     endif()
 endforeach()
+
+enable_testing()
+add_subdirectory(tests)

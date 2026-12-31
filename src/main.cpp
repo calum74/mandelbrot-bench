@@ -130,7 +130,15 @@ int run_all(const options &opts) {
   std::vector<std::string> header{"sample", "resolution", "depth", "radius"};
   for (auto *l : libs)
     header.push_back(l->name);
-  table times(header), checks(header);
+  table checks(header);
+  for (std::size_t i = 0; i < libs.size(); ++i)
+    if (libs[i]->flags & BENCH_COMMAND) {
+      if (opts.csv)
+        header.push_back(std::string(libs[i]->name) + " overhead");
+      else
+        header[4 + i] += " *";
+    }
+  table times(header);
   std::vector<double> overheads(libs.size());
   bool any_failed = false;
 
@@ -154,6 +162,7 @@ int run_all(const options &opts) {
     std::vector<std::string> row{s.name, resolution,
                                  std::to_string(view.max_iterations), s.radius};
     auto check_row = row;
+    std::vector<std::string> overhead_cells;
     bool have_reference = false;
     if (opts.check)
       have_reference = run(*reference_lib, view, 1, opts.timeout,
@@ -167,6 +176,11 @@ int run_all(const options &opts) {
       const auto r =
           run(*libs[i], view, opts.repeats, opts.timeout, image.pixels());
       row.push_back(describe(r));
+
+      if (opts.csv && libs[i]->flags & BENCH_COMMAND)
+        overhead_cells.push_back(r.status == run_result::ok
+                                     ? format("%.1f", r.overhead * 1000)
+                                     : "-");
 
       std::string check = "-";
       if (opts.check && have_reference && r.status == run_result::ok) {
@@ -185,6 +199,7 @@ int run_all(const options &opts) {
       any_failed |=
           r.status == run_result::failed || r.status == run_result::crashed;
     }
+    row.insert(row.end(), overhead_cells.begin(), overhead_cells.end());
     times.add(row);
     checks.add(check_row);
   }

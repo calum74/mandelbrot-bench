@@ -33,7 +33,9 @@ typedef struct bench_timing {
 
 enum {
   /* render() only knows if a point escaped, and not after how many iterations */
-  BENCH_NO_ITERATIONS = 1
+  BENCH_NO_ITERATIONS = 1,
+  /* render() runs a command, see command.hpp */
+  BENCH_COMMAND = 2
 };
 
 typedef struct bench_variant {
