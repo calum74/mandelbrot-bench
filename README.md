@@ -43,18 +43,18 @@ that the library can't render the view.
 ```
 sample          resolution   depth      radius  mandelbrot  mandelbrot-pixel  fraktaler-3  imagina  mandel-simd
 ---------------------------------------------------------------------------------------------------------------
-full               800x600    1000        1.25        22.3              44.6         97.3     24.3          5.2
-seahorse           800x600    3714    4.675e-4        49.7               239          587     23.9          6.5
-voyage             800x600  150032    4.135e-6         384              1361         3795      463            -
-flare              800x600     572    1.402e-9        13.9               235          620     22.8            -
-just-julia         800x600    9904   2.189e-13        81.1              2719         4547      250            -
-cartwheel          800x600   25138   7.827e-23         268              3820         4335      395            -
-flower             800x600   19984   9.495e-55         114              1145         1687      109            -
-tick-tock          800x600   80000    8.3e-142         228              1856         1959      129            -
-deep-e244          800x600  153320  5.375e-244         716              1602          435     43.6            -
-cornflowers        800x600   21464  1.277e-732         144               437         1873     57.9            -
-magnum-opus-ex     800x600  400000    9.5e-944        1630              8522         3843      331            -
-cubic-julia        800x600   50767   9.517e-31         401              1614         2037        -            -
+full               800x600    1000        1.25        22.9              42.2         99.2     24.0          5.4
+seahorse           800x600    3714    4.675e-4        45.9               202          555     24.8          6.6
+voyage             800x600  150032    4.135e-6         252              1217         3622      466            -
+flare              800x600     572    1.402e-9        12.9               221          587     22.0            -
+just-julia         800x600    9904   2.189e-13        76.6              2836         4686      242            -
+cartwheel          800x600   25138   7.827e-23         237              3887         4338      405            -
+flower             800x600   19984   9.495e-55        32.2              1191         1700      112            -
+tick-tock          800x600   80000    8.3e-142         146              1926         2004      130            -
+deep-e244          800x600  153320  5.375e-244         103               236          452     43.7            -
+cornflowers        800x600   21464  1.277e-732        33.2               402         1868     60.2            -
+magnum-opus-ex     800x600  400000    9.5e-944         438              1390         4005      329            -
+cubic-julia        800x600   50767   9.517e-31         322              1608         2040        -            -
 ```
 
 Repeated runs differ by up to about 15%.
@@ -88,7 +88,7 @@ Settings that were changed from the defaults:
 have the same number of iterations to within 1. The constant difference due to each library's escape radius is
 ignored.
 
-All libraries agree on at least 99.8% of pixels about being in the set. Fewer pixels have the same number of
+All libraries agree on at least 99.9% of pixels about being in the set. Fewer pixels have the same number of
 iterations in chaotic areas. A comparison with 600 pixels calculated in quadruple precision found these wrong by more
 than 1 iteration:
 
@@ -96,7 +96,7 @@ than 1 iteration:
 | ------ | --- | --- | --- | --- |
 | flare | 0 | 0 | 0 | 0 |
 | seahorse | 0 | 0 | 0 | 12 |
-| just-julia | 2 | 4 | 24 | 41 |
+| just-julia | 1 | 4 | 24 | 41 |
 | cartwheel | 2 | 2 | 24 | 50 |
 
 The tolerance of the approximation in Fraktaler 3 is fixed in its source code.
