@@ -33,7 +33,7 @@ check "missing command" "$(cell missing-command)" "error"
 
 run --libs fails >/dev/null
 check "exit status after an error" $? 1
-run --libs mandelbrot >/dev/null
+run --libs calum74 >/dev/null
 check "exit status" $? 0
 run --libs nothing >/dev/null
 check "exit status for an unknown library" $? 2

@@ -26,7 +26,7 @@ std::vector<const bench_variant *> load_plugins(const std::string &dir) {
   }
   std::ranges::sort(result, {}, [](const bench_variant *v) {
     const std::string_view name = v->name;
-    return std::pair(!name.starts_with("mandelbrot"), name);
+    return std::pair(!name.starts_with("calum74"), name);
   });
   return result;
 }

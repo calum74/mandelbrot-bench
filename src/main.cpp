@@ -116,11 +116,11 @@ int run_all(const options &opts) {
     return 2;
 
   // Compare the images with this one, even if it wasn't selected
-  const auto found = std::ranges::find(lib_names, "mandelbrot");
+  const auto found = std::ranges::find(lib_names, "calum74");
   const auto *reference_lib =
       found == lib_names.end() ? nullptr : libs[found - lib_names.begin()];
   if (opts.check && !reference_lib) {
-    std::cerr << "--check needs the mandelbrot library\n";
+    std::cerr << "--check needs the calum74 library\n";
     return 2;
   }
 
@@ -241,7 +241,7 @@ int run_all(const options &opts) {
                   << "ms of overhead was subtracted, and ~ means that this was "
                      "most of the time.\n";
     if (opts.check) {
-      std::cout << "\nPercentage of pixels that agree with mandelbrot: whether "
+      std::cout << "\nPercentage of pixels that agree with calum74: whether "
                    "they are in the set / and\nthat they escape after the same "
                    "number of iterations\n\n";
       checks.print();

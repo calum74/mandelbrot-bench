@@ -5,8 +5,8 @@ are called directly from C++.
 
 | Library | Algorithm |
 | ------- | --------- |
-| `mandelbrot` | [calum74/mandelbrot](https://github.com/calum74/mandelbrot), using an orbit tree |
-| `mandelbrot-pixel` | The same library, calculating each pixel separately using bilinear approximation |
+| `calum74` | [calum74/mandelbrot](https://github.com/calum74/mandelbrot), using an orbit tree |
+| `calum74-pixel` | The same library, calculating each pixel separately using bilinear approximation |
 | `fraktaler-3` | [Fraktaler 3](https://fraktaler.mathr.co.uk) by Claude Heiland-Allen. Perturbation and bilinear approximation |
 | `imagina` | [Imagina](https://github.com/5E-324/Imagina) by Zhuoran. Perturbation and multi-level linear approximation, using AVX2 |
 | `fracst` | [fracst](https://github.com/alexcrisan1611/fracst) by Alex Crisan, in Rust. Perturbation and bilinear approximation, using AVX2 |
@@ -19,7 +19,7 @@ are called directly from C++.
 ```
 ./build.sh
 build/mandelbrot-bench
-build/mandelbrot-bench --samples 'deep*,flower' --libs mandelbrot,imagina --size 1920x1080 --depth 50000
+build/mandelbrot-bench --samples 'deep*,flower' --libs calum74,imagina --size 1920x1080 --depth 50000
 ```
 
 This needs Linux or macOS, CMake, a C++23 compiler, GMP and MPFR (`libgmp-dev libmpfr-dev`, or `brew install cmake
@@ -38,7 +38,7 @@ without changing the default version. The first build downloads their dependenci
 | `--repeats N` | Report the fastest of up to N renders (3). There are fewer if they take more than 2 seconds |
 | `--timeout S` | Give up on a render after S seconds (10) |
 | `--threads N` | How many CPUs to use (all). On macOS, `fraktaler-3` ignores this |
-| `--check` | Also report how many pixels agree with `mandelbrot` |
+| `--check` | Also report how many pixels agree with `calum74` |
 | `--dump DIR` | Write the images to a directory |
 | `--csv` | Output CSV |
 
@@ -47,24 +47,18 @@ without changing the default version. The first build downloads their dependenci
 Milliseconds, using 8 threads of a virtual machine on an Intel Core i5-1240P, compiled using Clang 21. `-` means
 that the library can't render the view, and `timeout` that it took more than 10 seconds (about 24 in this case).
 
-```
-sample          resolution   depth      radius  mandelbrot  mandelbrot-explorer  mandelbrot-pixel  fracst  fraktaler-3  imagina  mandel-simd  rust-fractal
-----------------------------------------------------------------------------------------------------------------------------------------------------------
-full               800x600    1000        1.25        14.8                  6.2              37.7    15.3          104     22.7          5.3           164
-seahorse           800x600    3714    4.675e-4        22.7                 19.8               109    60.2          590     24.5          6.5           110
-voyage             800x600  150032    4.135e-6         127                  129               653     311         3851      461            -          2113
-flare              800x600     572    1.402e-9        12.8                  151              99.3    58.7          623     22.8            -          81.6
-just-julia         800x600    9904   2.189e-13        64.9                  453              1284     565         4593      244            -           192
-cartwheel          800x600   25138   7.827e-23         173                 1401              1772    1063         4400      392            -           426
-flower             800x600   19984   9.495e-55        27.1                  278               648     310         1683      112            -          92.9
-tick-tock          800x600   80000    8.3e-142         117                 1385              1106     642         1965      126            -           480
-deep-e244          800x600  153320  5.375e-244        78.1                 1124               158    82.5          436     42.8            -          7023
-cornflowers        800x600   21464  1.277e-732        25.0                  569               264     180         1873     59.3            -           112
-magnum-opus-ex     800x600  400000    9.5e-944         282              timeout              1071    2104         3617      332            -          7000
-cubic-julia        800x600   50767   9.517e-31         267                    -              1499       -         2033        -            -             -
-```
+* [Linux 800x600](linux-800x600.txt)
+* [Linux 1900x1200](linux-1900x1200.txt)
+
+Milliseconds, using 10 threads of a MacBook Air with an Apple M4 (4 performance and 6 efficiency cores) and 32 GB of
+memory, running macOS 27.3 and compiled using Apple Clang 21.
+
+* [MacOS 800x600](macos-800x600.txt)
+* [MacOS 1900x1200](macos-1900x1200.txt)
 
 Repeated runs differ by up to about 15%.
+
+Conclusion: `calum74/mandelbrot` library is competitive, beating out
 
 ## What is measured
 
@@ -76,7 +70,7 @@ Each library runs in its own process, one at a time.
 
 Some differences between the libraries can't be avoided:
 
-- `mandelbrot`, `fraktaler-3` and `imagina` also calculate derivatives, which are needed for slopes or distance
+- `calum74`, `fraktaler-3` and `imagina` also calculate derivatives, which are needed for slopes or distance
   estimates. The others don't.
 - Fraktaler 3 supports many other formulas, so it isn't specialised for the Mandelbrot set.
 - `imagina` is written for AVX2. On ARM this is translated to NEON by [SIMDe](https://github.com/simd-everywhere/simde),
@@ -105,7 +99,7 @@ All libraries agree on at least 99.9% of pixels about being in the set. Fewer pi
 iterations in chaotic areas. A comparison with 600 pixels calculated in quadruple precision found these wrong by more
 than 1 iteration:
 
-| Sample | `mandelbrot` | `mandelbrot-pixel` | `fracst` | `mandelbrot-explorer` | `imagina` | `fraktaler-3` | `rust-fractal` |
+| Sample | `calum74` | `calum74-pixel` | `fracst` | `mandelbrot-explorer` | `imagina` | `fraktaler-3` | `rust-fractal` |
 | ------ | --- | --- | --- | --- | --- | --- | --- |
 | flare | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | seahorse | 0 | 0 | 0 | 0 | 0 | 12 | 0 |
@@ -162,3 +156,7 @@ To test the driver: `ctest --test-dir build`
 
 The submodules have their own licences. In particular Fraktaler 3 and Imagina use the AGPL, and rust-fractal uses the
 GPL, so take care when distributing the compiled plugins.
+
+## AI declaration
+
+All code in this repository generated by Claude Opus 5.6. Documents substantially written by AI.

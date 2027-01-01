@@ -25,7 +25,7 @@ Compares the speed of Mandelbrot set renderers.
                     Stops early after 2 seconds.
   --timeout S       Give up on a render after S seconds. Default: 10
   --threads N       Number of threads (CPUs) to use. Default: all
-  --check           Compare the images with those of `mandelbrot`
+  --check           Compare the images with those of `calum74`
   --dump DIR        Write the images to DIR, in PGM format
   --csv             Output CSV instead of a table
   --list            List the samples and libraries

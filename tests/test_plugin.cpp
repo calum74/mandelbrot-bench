@@ -58,7 +58,7 @@ int missing_command(void *, float *, bench_timing *) {
 }
 
 const bench_variant variants[] = {
-    {"mandelbrot", 0, always, prepare, good, destroy},
+    {"calum74", 0, always, prepare, good, destroy},
     {"unsupported", 0, never, prepare, good, destroy},
     {"prepare-fails", 0, always, prepare_fails, good, destroy},
     {"fails", 0, always, prepare, fails, destroy},

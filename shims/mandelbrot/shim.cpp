@@ -89,8 +89,8 @@ int render_pixels(void *p, float *out, bench_timing *) {
 }
 
 const bench_variant variants[] = {
-    {"mandelbrot", 0, supports, prepare, render_tree, destroy},
-    {"mandelbrot-pixel", 0, supports, prepare, render_pixels, destroy},
+    {"calum74", 0, supports, prepare, render_tree, destroy},
+    {"calum74-pixel", 0, supports, prepare, render_pixels, destroy},
 };
 } // namespace
 
