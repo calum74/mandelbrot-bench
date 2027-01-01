@@ -17,10 +17,17 @@ libraries, hardware and method.
 - **It isn't the fastest everywhere.** It loses in the same three views each time: `full`, `seahorse` and `deep-e244`.
   The first two are shallow, where simple vectorized iteration is better. In the third, `imagina` is up to 1.8 times
   faster.
-- **The orbit tree is the reason that it wins.** With the series turned off, but everything else the same, `calum74` is
-  4.1 times slower on average at 1900x1200 on Linux, and slower than `imagina` in 9 of 11 views.
-- **The advantage depends on the view**, from 1.25 to 16 times. It's largest where neighbouring pixels share a long
+- **The orbit tree is the reason that it wins.** An optimized version of the same library without the tree, but with
+  everything else the same, takes 2.7 times longer on average at 1900x1200 on Linux. It's slower than `imagina` in 9 of
+  11 views.
+- **The advantage depends on the view**, from 1.1 to 8 times. It's largest where neighbouring pixels share a long
   history that bilinear approximation (BLA) can't skip, and it grows with the size of the image.
+
+> **Correction:** the first version of this document said that the tree was worth 4.1 times, and up to 16. That was wrong
+> in two ways. The library's BLA without the tree was poorly optimized, which exaggerated the benefit. Also, turning
+> off the series didn't entirely stop tiles from sharing iterations, which hid some of it in deep views.
+> `calum74-pixel` has since been improved, and [the comparison](#how-much-is-due-to-the-tree) was measured again. Everything
+> else here, including the results files, is from before this.
 
 ## Overall comparison
 
@@ -97,46 +104,53 @@ from the BLA table also apply to a whole tile, so the two methods are complement
 
 ### How much is due to the tree?
 
-Comparing `calum74` with `calum74-pixel` overstates the benefit of the tree. Only `calum74` finishes pixels using
-SIMD, and avoids perturbation in shallow views. To separate these, the AI measured a temporary copy of the library with
-the tolerance of the series set to 0. Tiles then split into pixels immediately, but everything else is the same. These
-are extra measurements on the Linux computer, and aren't in the results files.
+`calum74-pixel` was originally a poor comparison, because only `calum74` used SIMD and avoided perturbation in shallow
+views. Now both use the same code for everything except sharing iterations between pixels: the same reference orbit and
+BLA table, threads, SIMD, derivatives and tolerance. `calum74-pixel` was also made faster:
 
-| View | Series off, 1900x1200 | Tree, 1900x1200 | Gain from the series at 1900x1200 | At 800x600 | Gain from the rest at 800x600 |
-| ---- | --- | --- | --- | --- | --- |
-| full | 77ms | 62ms | 1.2 | 1.2 | 1.6 |
-| seahorse | 198ms | 123ms | 1.6 | 1.5 | 2.9 |
-| voyage | 842ms | 560ms | 1.5 | 1.6 | 2.9 |
-| flare | 244ms | 53ms | 4.6 | 4.3 | 1.9 |
-| just-julia | 2337ms | 251ms | 9.3 | 8.2 | 2.2 |
-| cartwheel | 6007ms | 723ms | 8.3 | 8.0 | 1.2 |
-| flower | 1590ms | 101ms | 15.7 | 12.5 | 1.6 |
-| tick-tock | 3778ms | 364ms | 10.4 | 7.1 | 1.1 |
-| deep-e244 | 442ms | 332ms | 1.3 | 1.4 | 1.4 |
-| cornflowers | 368ms | 90ms | 4.1 | 3.3 | 2.9 |
-| magnum-opus-ex | 5234ms | 609ms | 8.6 | 4.3 | 0.8 |
-| cubic-julia | 2995ms | 1066ms | 2.8 | 2.5 | 2.0 |
-| **Geometric mean** | | | **4.1** | **3.5** | **1.7** |
+- Squares of 2x2 pixels are calculated together until their orbits separate, as in `imagina`. They use the same values of
+  the reference orbit, and steps are vectorized.
+- In deep views, pixels start using scaled numbers, instead of a slow type with a separate exponent.
+- Denormal numbers are treated as 0.
 
-"The rest" is `calum74-pixel` divided by the time with the series off. At 800x600 the total gain of 6.1 is
-therefore about 3.5 from the tree and 1.7 from the rest. `magnum-opus-ex` may be exaggerated, because without the series
-its pixels start with differences that are too small for a `double`, and need slower arithmetic.
+`calum74` also uses these, but gains less. These are extra measurements on the Linux computer in milliseconds, and aren't
+in the results files. The last column uses a tolerance of 2^-24 like `imagina`, instead of 2^-40.
 
-Without the series, `calum74` would be about 2 times slower than `imagina` on average, and only win in `full` and
-`voyage`. So its lead is due to the algorithm, and not to better low-level optimization.
+| 1900x1200 | `calum74` | `calum74-pixel` | Gain from the tree | `fracst` | `imagina` | `calum74-pixel`, 2^-24 |
+| --------- | --- | --- | --- | --- | --- | --- |
+| full | 58.6 | 63.6 | 1.1 | 74.6 | 99.1 | 62.7 |
+| seahorse | 126 | 185 | 1.5 | 372 | 140 | 186 |
+| voyage | 572 | 732 | 1.3 | 1435 | 1982 | 755 |
+| flare | 56.0 | 161 | 2.9 | 284 | 111 | 169 |
+| just-julia | 242 | 1626 | 6.7 | 2612 | 1261 | 1129 |
+| cartwheel | 705 | 2556 | 3.6 | 5001 | 2101 | 1400 |
+| flower | 101 | 816 | 8.1 | 1396 | 583 | 513 |
+| tick-tock | 349 | 1468 | 4.2 | 3024 | 666 | 742 |
+| deep-e244 | 297 | 483 | 1.6 | 355 | 193 | 460 |
+| cornflowers | 79.1 | 351 | 4.4 | 612 | 257 | 297 |
+| magnum-opus-ex | 532 | 1210 | 2.3 | 3127 | 597 | 1070 |
+| cubic-julia | 866 | 1501 | 1.7 | - | - | 766 |
+| **Geometric mean** | | | **2.7** | | | |
+
+At 800x600 the tree gains 2.2 times on average.
+
+`calum74-pixel` is now a competitive BLA renderer. It takes 0.6 times as long as `fracst` on average, and is faster in
+every view except `deep-e244`. It takes 1.3 times as long as `imagina`, but this is mostly due to the tolerance: with the
+same tolerance they are equal on average (1.03). `imagina` is still over twice as fast in `deep-e244`.
+
+So the lead of `calum74` over `imagina`, which is 2.2 times here, comes from the tree. Without the tree it would be slower,
+even though the rest of the code is about as fast. The tree also makes the stricter tolerance affordable.
 
 ### Where it helps, and where it doesn't
 
-**Large gains (8 to 16 times at 1900x1200)** in `flower`, `tick-tock`, `just-julia`, `cartwheel` and `magnum-opus-ex`.
-Pixels share most of their iterations, and BLA alone leaves a lot to do.
+**Large gains (3.6 to 8 times at 1900x1200)** in `flower`, `just-julia`, `cornflowers`, `tick-tock` and `cartwheel`. Pixels
+share most of their iterations, and BLA alone leaves a lot to do.
 
-**Small gains (1.2 to 1.6 times)** in:
+**Small gains (1.1 to 1.6 times)** in:
 
 - `full`, `seahorse` and `voyage`. Nearby orbits separate early, so most of the work is in individual pixels. `calum74`
   does well in `voyage` mainly because of its SIMD.
-- `deep-e244`. BLA already skips nearly everything, so little is left to share. `imagina` is faster because it
-  calculates 2x2 neighbouring pixels together, so that its steps are vectorized too. In `calum74` each SIMD lane is
-  independent, which is normally better but not when there are few iterations between steps.
+- `deep-e244`. BLA already skips nearly everything, so little is left to share.
 
 ### Scaling
 
@@ -190,7 +204,8 @@ many formulas, and it also calculates derivatives. It's one of only two librarie
 Mac, `cornflowers` takes 9.2s instead of 1.9s on Linux. This is probably because `long double` has no extra range on
 Apple's ARM processors, so it needs a slower type with a separate exponent.
 
-**`calum74-pixel`** is a useful baseline, but isn't a competitive BLA implementation. It doesn't use SIMD for its pixels.
+**`calum74-pixel`** wasn't competitive in the results files, because it didn't use SIMD for its pixels. This has been fixed,
+see [above](#how-much-is-due-to-the-tree).
 
 ### The reference orbit
 
@@ -206,8 +221,8 @@ Linux, its lead over `imagina` in this view comes entirely from this, because ea
 - There are only 12 views, and the averages depend on which ones are chosen. The ratios for each view are more reliable.
 - The times are the fastest of up to 3 runs, with no measure of the variation. Differences below 15% aren't meaningful.
 - The Linux computer is a virtual machine using a laptop processor, and both processors mix fast and slow cores.
-- The libraries don't do equal work. `calum74`, `fraktaler-3` and `imagina` calculate derivatives, but the others,
-  including `calum74-pixel`, don't. Their tolerances also differ.
+- The libraries don't do equal work. `calum74`, `fraktaler-3` and `imagina` calculate derivatives, but the others
+  don't. `calum74-pixel` didn't in the results files, but does now. Their tolerances also differ.
 - It only measures a complete image from nothing. Reusing work while zooming, how soon a preview appears, memory and GPUs
   aren't measured.
 - The extra measurements were made once, on Linux only. The normal version was up to 14% slower in that run

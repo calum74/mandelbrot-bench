@@ -8,7 +8,6 @@
 #include <atomic>
 #include <exception>
 #include <sstream>
-#include <thread>
 #include <vector>
 
 namespace {
@@ -53,8 +52,10 @@ void *prepare(const bench_view *view) {
 
 void destroy(void *p) { delete static_cast<state *>(p); }
 
-// Uses an orbit tree
-int render_tree(void *p, float *out, bench_timing *) {
+// Both methods use the same reference orbit, threads, SIMD and derivatives. The only
+// difference is whether pixels share iterations.
+template <fractals::tile_method Method>
+int render(void *p, float *out, bench_timing *) {
   auto &s = *static_cast<state *>(p);
   const int w = s.view.width, h = s.view.height;
   std::atomic<bool> stop = false;
@@ -63,34 +64,22 @@ int render_tree(void *p, float *out, bench_timing *) {
   auto calculation = factory->create(s.coords, w, h, stop);
   const std::vector<char> needed(std::size_t(w) * h, 1);
   const bool supported = calculation->calculate_tiles(
-      needed, s.view.threads, stop, [&](auto points) {
+      needed, s.view.threads, stop,
+      [&](auto points) {
         for (auto &point : points)
           out[std::size_t(point.y) * w + point.x] = float(point.value.value);
-      });
+      },
+      Method);
   return !supported;
 }
 
-// Calculates each pixel separately, using bilinear approximation
-int render_pixels(void *p, float *out, bench_timing *) {
-  auto &s = *static_cast<state *>(p);
-  const int w = s.view.width, h = s.view.height;
-  std::atomic<bool> stop = false;
-  auto factory = s.fractal.create();
-  auto calculation = factory->create(s.coords, w, h, stop);
-  std::atomic<int> next = 0;
-  std::vector<std::jthread> threads;
-  for (int i = 0; i < s.view.threads; ++i)
-    threads.emplace_back([&] {
-      for (int y; (y = next++) < h;)
-        for (int x = 0; x < w; ++x)
-          out[std::size_t(y) * w + x] = float(calculation->calculate(x, y));
-    });
-  return 0;
-}
-
 const bench_variant variants[] = {
-    {"calum74", 0, supports, prepare, render_tree, destroy},
-    {"calum74-pixel", 0, supports, prepare, render_pixels, destroy},
+    // An orbit tree
+    {"calum74", 0, supports, prepare, render<fractals::tile_method::shared>,
+     destroy},
+    // Each pixel separately, using bilinear approximation
+    {"calum74-pixel", 0, supports, prepare,
+     render<fractals::tile_method::separate>, destroy},
 };
 } // namespace
 
