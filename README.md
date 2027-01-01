@@ -58,7 +58,7 @@ memory, running macOS 27.3 and compiled using Apple Clang 21.
 
 Repeated runs differ by up to about 15%.
 
-Conclusion: `calum74/mandelbrot` library is competitive, beating out
+The [analysis](analysis.md) gives an interpretation of these results.
 
 ## What is measured
 
