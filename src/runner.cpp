@@ -8,8 +8,15 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/mman.h>
-#include <sys/prctl.h>
 #include <sys/wait.h>
+#ifdef __APPLE__
+#include <filesystem>
+#include <string>
+#include <sys/event.h>
+#include <thread>
+#else
+#include <sys/prctl.h>
+#endif
 #include <system_error>
 #include <unistd.h>
 
@@ -29,12 +36,60 @@ struct message {
   double seconds, overhead;
 };
 
+// Stops this process if its parent is killed
+void exit_with_parent([[maybe_unused]] pid_t parent) {
+#ifdef __APPLE__
+  const int queue = kqueue();
+  struct kevent event;
+  EV_SET(&event, parent, EVFILT_PROC, EV_ADD, NOTE_EXIT, 0, nullptr);
+  if (queue < 0 || kevent(queue, &event, 1, nullptr, 0, nullptr))
+    return;
+  std::thread([queue] {
+    struct kevent e;
+    while (kevent(queue, nullptr, 0, &e, 1, nullptr) < 0 && errno == EINTR)
+      ;
+    kill(0, SIGKILL); // The process group, including any commands
+  }).detach();
+#else
+  prctl(PR_SET_PDEATHSIG, SIGKILL);
+#endif
+}
+
+#ifdef __APPLE__
+// command.hpp can't create files in memory, and the child doesn't clean up. So
+// give each child its own temporary directory, and delete it afterwards.
+class temporary_directory {
+public:
+  temporary_directory()
+      : path((std::filesystem::temp_directory_path() / "bench.XXXXXX")) {
+    if (!mkdtemp(path.data()))
+      throw std::system_error(errno, std::generic_category(), "mkdtemp");
+  }
+  ~temporary_directory() {
+    std::error_code ignored;
+    std::filesystem::remove_all(path, ignored);
+  }
+  temporary_directory(const temporary_directory &) = delete;
+  temporary_directory &operator=(const temporary_directory &) = delete;
+
+  void use() const { setenv("TMPDIR", path.c_str(), 1); }
+
+private:
+  std::string path;
+};
+#else
+struct temporary_directory {
+  void use() const {}
+};
+#endif
+
 [[noreturn]] void child(const bench_variant &variant, const bench_view &view,
-                        int repeats, std::span<float> image, int fd) {
+                        int repeats, std::span<float> image, int fd,
+                        pid_t parent) {
   // The child leads its own process group, which is killed as a whole. This
   // includes any commands that it runs.
   setpgid(0, 0);
-  prctl(PR_SET_PDEATHSIG, SIGKILL);
+  exit_with_parent(parent);
 
   auto send = [&](const message &m) {
     if (write(fd, &m, sizeof m) != sizeof m)
@@ -99,6 +154,8 @@ run_result run(const bench_variant &variant, const bench_view &view,
   std::signal(SIGINT, on_interrupt);
   std::signal(SIGTERM, on_interrupt);
 
+  const temporary_directory temporary;
+  const pid_t parent = getpid();
   const pid_t pid = fork();
   if (pid < 0)
     throw std::system_error(errno, std::generic_category(), "fork");
@@ -106,7 +163,8 @@ run_result run(const bench_variant &variant, const bench_view &view,
     std::signal(SIGINT, SIG_DFL);
     std::signal(SIGTERM, SIG_DFL);
     close(fds[0]);
-    child(variant, view, repeats, image, fds[1]);
+    temporary.use();
+    child(variant, view, repeats, image, fds[1], parent);
   }
   setpgid(pid, pid); // Whichever process is first
   running_child = pid;

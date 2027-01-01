@@ -37,3 +37,7 @@
 	path = contrib/rust-fractal
 	url = https://github.com/rust-fractal/rust-fractal-core
 	shallow = true
+[submodule "contrib/deps/simde"]
+	path = contrib/deps/simde
+	url = https://github.com/simd-everywhere/simde
+	shallow = true

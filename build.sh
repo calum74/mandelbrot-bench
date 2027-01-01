@@ -27,5 +27,6 @@ if [ ! -f build/CMakeCache.txt ] && command -v ninja >/dev/null; then
 fi
 
 cmake -S . -B build -DRUST_TOOLCHAIN=$rust "$@"
-cmake --build build --parallel
+# With make, --parallel on its own doesn't limit the number of processes
+cmake --build build --parallel "$(getconf _NPROCESSORS_ONLN)"
 echo "Built build/mandelbrot-bench"

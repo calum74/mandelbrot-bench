@@ -126,8 +126,11 @@ private:
 };
 
 int supports(const bench_view *view) {
-  return view->power == 2 && __builtin_cpu_supports("avx2") &&
-         __builtin_cpu_supports("fma");
+#ifdef __x86_64__
+  if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma"))
+    return false;
+#endif
+  return view->power == 2;
 }
 
 void *prepare(const bench_view *view) {

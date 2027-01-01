@@ -57,6 +57,6 @@ check "command that is mostly overhead" "$(cell command --depth 20)" "~"
 
 # An unusual duration, so that we can find the process
 check "command timeout" "$(cell command --depth 98765 --timeout 0.8)" "timeout"
-check "processes left behind" "$(pgrep -f 'sleep 98\.765' | wc -l)" "0"
+check "processes left behind" "$(pgrep -f 'sleep 98\.765' | wc -l | tr -d ' ')" "0"
 
 [ $failures = 0 ]

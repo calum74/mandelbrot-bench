@@ -10,7 +10,11 @@
 #include <cstdio>
 #include <filesystem>
 #include <iostream>
+#ifdef __APPLE__
+#include <thread>
+#else
 #include <sched.h>
+#endif
 #include <unistd.h>
 
 namespace {
@@ -23,6 +27,20 @@ std::string format(const char *f, auto... args) {
 // Limits this process, and its children, to `threads` CPUs. Not every library has
 // an option for this, but they all count the CPUs. Returns the number of CPUs.
 int limit_threads(int threads) {
+#ifdef __APPLE__
+  // There is no way to choose the CPUs of a process
+  const int count = std::max(1, int(std::thread::hardware_concurrency()));
+  if (threads == 0 || threads == count)
+    return count;
+  if (threads > count) {
+    std::cerr << "Warning: there are only " << count << " CPUs\n";
+    return count;
+  }
+  std::cerr << "Warning: cannot limit the number of CPUs on macOS, so libraries "
+               "without an\noption for the number of threads will use all "
+            << count << "\n";
+  return threads;
+#else
   cpu_set_t available;
   if (sched_getaffinity(0, sizeof available, &available))
     return 1;
@@ -45,6 +63,7 @@ int limit_threads(int threads) {
     return count;
   }
   return threads;
+#endif
 }
 
 // Correcting for a large overhead leaves mostly noise

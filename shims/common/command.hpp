@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <fcntl.h>
 #include <spawn.h>
 #include <stdexcept>
@@ -35,21 +36,36 @@ extern "C" char **environ;
 
 namespace bench {
 
-// A file for the command to write to. It's in memory, so that the speed of the
-// disk doesn't matter, and it's never left behind.
+// A file for the command to write to. On Linux it's in memory, so that the speed
+// of the disk doesn't matter, and it's never left behind. On macOS it's in a
+// temporary directory, which the driver deletes.
 class memory_file {
 public:
+#ifdef __APPLE__
+  memory_file() {
+    const char *dir = std::getenv("TMPDIR");
+    name = std::string(dir ? dir : "/tmp") + "/file.XXXXXX";
+    fd = mkostemp(name.data(), O_CLOEXEC);
+    if (fd < 0)
+      throw std::runtime_error("cannot create a temporary file");
+  }
+  ~memory_file() {
+    close(fd);
+    unlink(name.c_str());
+  }
+  std::string path() const { return name; }
+#else
   memory_file() : fd(memfd_create("bench", 0)) {
     if (fd < 0)
       throw std::runtime_error("cannot create a file in memory");
   }
   ~memory_file() { close(fd); }
-  memory_file(const memory_file &) = delete;
-  memory_file &operator=(const memory_file &) = delete;
-
   std::string path() const {
     return "/proc/" + std::to_string(getpid()) + "/fd/" + std::to_string(fd);
   }
+#endif
+  memory_file(const memory_file &) = delete;
+  memory_file &operator=(const memory_file &) = delete;
 
   std::string read() const {
     std::string result;
@@ -62,6 +78,9 @@ public:
 
 private:
   int fd;
+#ifdef __APPLE__
+  std::string name;
+#endif
 };
 
 struct command_result {

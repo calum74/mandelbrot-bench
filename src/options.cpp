@@ -6,6 +6,10 @@
 #include <fnmatch.h>
 #include <iostream>
 #include <sstream>
+#ifdef __APPLE__
+#include <climits>
+#include <mach-o/dyld.h>
+#endif
 
 namespace {
 const char usage[] =
@@ -43,6 +47,18 @@ T number(const std::string &option, std::string_view s, T min) {
   return value;
 }
 
+std::filesystem::path executable_path() {
+#ifdef __APPLE__
+  char buffer[PATH_MAX];
+  std::uint32_t size = sizeof buffer;
+  if (_NSGetExecutablePath(buffer, &size))
+    fail("the path of the executable is too long");
+  return std::filesystem::canonical(buffer);
+#else
+  return std::filesystem::read_symlink("/proc/self/exe");
+#endif
+}
+
 std::vector<std::string> split(const std::string &s) {
   std::vector<std::string> result;
   std::stringstream ss(s);
@@ -56,8 +72,7 @@ std::vector<std::string> split(const std::string &s) {
 options parse_options(int argc, char **argv) {
   options o;
   o.samples_dir = SAMPLES_DIR;
-  o.plugins_dir =
-      std::filesystem::read_symlink("/proc/self/exe").parent_path() / "plugins";
+  o.plugins_dir = executable_path().parent_path() / "plugins";
 
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];

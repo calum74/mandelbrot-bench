@@ -46,8 +46,13 @@ function(add_shim name)
         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/plugins)
     # Don't export anything from static libraries, and report undefined symbols
     # now instead of when loading it
-    target_link_options(shim-${name} PRIVATE
-        -Wl,--exclude-libs,ALL -Wl,--no-undefined -Wl,-Bsymbolic)
+    if(APPLE)
+        # Undefined symbols are already an error
+        target_link_options(shim-${name} PRIVATE -Wl,-exported_symbol,_bench_plugin)
+    else()
+        target_link_options(shim-${name} PRIVATE
+            -Wl,--exclude-libs,ALL -Wl,--no-undefined -Wl,-Bsymbolic)
+    endif()
     target_link_libraries(shim-${name} PRIVATE Threads::Threads)
 endfunction()
 

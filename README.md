@@ -22,9 +22,9 @@ build/mandelbrot-bench
 build/mandelbrot-bench --samples 'deep*,flower' --libs mandelbrot,imagina --size 1920x1080 --depth 50000
 ```
 
-This needs Linux on x86-64, CMake, a C++23 compiler, GMP and MPFR (`libgmp-dev libmpfr-dev pkg-config`). Clang is
-used if it's available, because `imagina` needs it. `mandelbrot-explorer` needs GCC, for OpenMP. Libraries that
-can't be built are skipped.
+This needs Linux or macOS, CMake, a C++23 compiler, GMP and MPFR (`libgmp-dev libmpfr-dev`, or `brew install cmake
+gmp mpfr`). Clang is used if it's available, because `imagina` needs it. `mandelbrot-explorer` needs GCC, for OpenMP.
+Libraries that can't be built are skipped. `mandelbrot-explorer` and `mandel-simd` need Linux on x86-64.
 
 `fracst` and `rust-fractal` need [rustup](https://rustup.rs). `build.sh` installs the version of Rust that they need,
 without changing the default version. The first build downloads their dependencies and takes a few minutes.
@@ -37,7 +37,7 @@ without changing the default version. The first build downloads their dependenci
 | `--depth N` | Maximum number of iterations. By default this is set by each sample |
 | `--repeats N` | Report the fastest of up to N renders (3). There are fewer if they take more than 2 seconds |
 | `--timeout S` | Give up on a render after S seconds (10) |
-| `--threads N` | How many CPUs to use (all) |
+| `--threads N` | How many CPUs to use (all). On macOS, `fraktaler-3` ignores this |
 | `--check` | Also report how many pixels agree with `mandelbrot` |
 | `--dump DIR` | Write the images to a directory |
 | `--csv` | Output CSV |
@@ -79,6 +79,8 @@ Some differences between the libraries can't be avoided:
 - `mandelbrot`, `fraktaler-3` and `imagina` also calculate derivatives, which are needed for slopes or distance
   estimates. The others don't.
 - Fraktaler 3 supports many other formulas, so it isn't specialised for the Mandelbrot set.
+- `imagina` is written for AVX2. On ARM this is translated to NEON by [SIMDe](https://github.com/simd-everywhere/simde),
+  which needs two instructions for each of its vectors.
 
 Settings that were changed from the defaults:
 

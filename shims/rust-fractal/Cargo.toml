@@ -12,7 +12,9 @@ path = "src/lib.rs"
 rust_fractal = { path = "../../contrib/rust-fractal" }
 config = "0.9"
 rayon = "1.3"
-rug = { version = "1.11", default-features = false, features = ["float"] }
+# This version has GMP 6.3. On ARM Macs GMP 6.2 crashes, because it uses a register
+# that macOS reserves (x18).
+rug = { version = "1.31", default-features = false, features = ["float", "std"] }
 
 # Don't run the tests of GMP, MPFR and MPC when building them. All of MPFR 4.1's
 # tests pass except tsprintf, which fails using recent versions of glibc, because

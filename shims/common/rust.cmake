@@ -11,10 +11,15 @@ function(add_rust_library target dir)
         return()
     endif()
     execute_process(COMMAND ${RUSTUP} which --toolchain ${RUST_TOOLCHAIN} cargo
-        RESULT_VARIABLE error OUTPUT_QUIET ERROR_QUIET)
+        RESULT_VARIABLE error OUTPUT_VARIABLE cargo ERROR_QUIET
+        OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(error)
         return()
     endif()
+
+    # Cargo looks for rustc in PATH. Don't rely on the proxies from rustup, because
+    # Homebrew doesn't put them there.
+    get_filename_component(rust_bin ${cargo} DIRECTORY)
 
     set(rustflags)
     if(BENCH_ARCH_FLAGS MATCHES "-march=native")
@@ -25,8 +30,9 @@ function(add_rust_library target dir)
     set(target_dir ${CMAKE_CURRENT_BINARY_DIR}/cargo)
     set(library ${target_dir}/release/lib${target}.a)
     add_custom_target(${target}-cargo
-        COMMAND ${CMAKE_COMMAND} -E env RUSTFLAGS=${rustflags} ${ARGN}
-            ${RUSTUP} run ${RUST_TOOLCHAIN} cargo build --release --locked --quiet
+        COMMAND ${CMAKE_COMMAND} -E env RUSTFLAGS=${rustflags}
+            "PATH=${rust_bin}:$ENV{PATH}" ${ARGN}
+            ${cargo} build --release --locked --quiet
             --manifest-path ${dir}/Cargo.toml --target-dir ${target_dir}
         BYPRODUCTS ${library}
         COMMENT "Building Rust library ${target}"
