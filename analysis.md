@@ -182,6 +182,13 @@ shallower than 1e-23, but the [author's own tests](https://github.com/calum74/ma
 of 85 views also found no significant difference: 0.98% of pixels were wrong with the tree, and 1.03% without. In a
 later test of 48 views, 0.52% were wrong with the tree, and 0.56% using the improved `calum74-pixel`.
 
+### Copying symmetrical pixels
+
+`calum74` could also copy pixels in views that look the same after a half or a quarter turn. This was measured using a
+temporary `calum74-symmetry` variant, which calculated individual points without SIMD. It was the slowest `calum74`
+method in every view, and only 4 of the 12 views had a symmetry that it could use. It has been removed from the library,
+see its [measurements](https://github.com/calum74/mandelbrot/blob/main/doc/performance.md#copying-symmetrical-pixels).
+
 ## The other implementations
 
 **`imagina`** is the strongest competitor, and the best choice here for views like `deep-e244`. It's the fastest
